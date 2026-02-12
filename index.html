@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Электронная очередь</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        input[type="number"],
+        input[type="password"],
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 18px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus,
+        input[type="password"]:focus,
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .people-selector {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .people-btn {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .people-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .people-btn.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .ticket {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            margin: 20px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ticket::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 10px,
+                rgba(255,255,255,0.05) 10px,
+                rgba(255,255,255,0.05) 20px
+            );
+            animation: slide 20s linear infinite;
+        }
+
+        @keyframes slide {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        .ticket-number {
+            font-size: 72px;
+            font-weight: bold;
+            margin: 20px 0;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .ticket-info {
+            font-size: 18px;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .ticket-date {
+            font-size: 14px;
+            opacity: 0.8;
+            margin-top: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .admin-panel {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .queue-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .queue-code {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 20px;
+        }
+
+        .queue-people {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .error {
+            color: #e74c3c;
+            font-size: 14px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .success {
+            color: #27ae60;
+            font-size: 14px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: #f0f0f0;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #27ae60;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 1000;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -20px);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+        }
+
+        .pin-display {
+            font-size: 48px;
+            letter-spacing: 10px;
+            text-align: center;
+            margin: 20px 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .pin-keyboard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+
+        .pin-btn {
+            padding: 20px;
+            font-size: 24px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .pin-btn:hover {
+            background: #f0f0f0;
+        }
+
+        .pin-btn:active {
+            transform: scale(0.95);
+        }
+
+        @media (max-width: 480px) {
+            .people-selector {
+                grid-template-columns: repeat(5, 1fr);
+                gap: 8px;
+            }
+            
+            .people-btn {
+                padding: 12px 8px;
+                font-size: 16px;
+            }
+            
+            .ticket-number {
+                font-size: 56px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .info-text {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 0 8px 8px 0;
+            font-size: 14px;
+            color: #1565c0;
+        }
+
+        .warning-text {
+            background: #fff3e0;
+            border-left: 4px solid #ff9800;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 0 8px 8px 0;
+            font-size: 14px;
+            color: #e65100;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Главная страница - Выбор режима -->
+        <div id="mainPage" class="card">
+            <h1>🎫 Электронная очередь</h1>
+            <p class="subtitle">Выберите режим работы</p>
+            
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('visitor')">Посетитель</button>
+                <button class="tab" onclick="showTab('admin')">Охрана/Админ</button>
+            </div>
+
+            <!-- Форма для посетителя -->
+            <div id="visitorForm">
+                <div class="info-text">
+                    Укажите количество человек в группе (от 1 до 10). После регистрации вы получите уникальный код, который нужно показать охране.
+                </div>
+                
+                <div class="form-group">
+                    <label>Количество человек:</label>
+                    <div class="people-selector" id="peopleSelector">
+                        <!-- Кнопки 1-10 генерируются JS -->
+                    </div>
+                    <input type="hidden" id="peopleCount" value="">
+                    <div class="error" id="peopleError">Выберите количество человек</div>
+                </div>
+
+                <button class="btn btn-primary" onclick="register()">
+                    Получить талон
+                </button>
+            </div>
+
+            <!-- Форма для админа -->
+            <div id="adminForm" class="hidden">
+                <div class="warning-text">
+                    Введите код доступа для входа в панель охраны. Только авторизованный персонал!
+                </div>
+                
+                <div class="form-group">
+                    <label>Пароль доступа:</label>
+                    <input type="password" id="adminPassword" placeholder="Введите пароль" maxlength="4">
+                    <div class="error" id="passwordError">Неверный пароль</div>
+                </div>
+
+                <button class="btn btn-primary" onclick="loginAdmin()">
+                    Войти
+                </button>
+            </div>
+        </div>
+
+        <!-- Страница с талоном -->
+        <div id="ticketPage" class="card hidden">
+            <h1>✅ Регистрация успешна!</h1>
+            <p class="subtitle">Сохраните этот талон</p>
+            
+            <div class="ticket" id="ticketDisplay">
+                <div class="ticket-info">Ваш номер в очереди</div>
+                <div class="ticket-number" id="ticketCode">----</div>
+                <div class="ticket-info">Количество человек: <span id="ticketPeople">-</span></div>
+                <div class="ticket-date" id="ticketDate">--.--.----</div>
+            </div>
+
+            <div class="info-text" style="background: #e8f5e9; border-color: #4caf50; color: #2e7d32;">
+                Покажите этот код охране при входе. Не закрывайте эту страницу до проверки!
+            </div>
+
+            <button class="btn btn-secondary" onclick="backToMain()">
+                Новая регистрация
+            </button>
+        </div>
+
+        <!-- Админ панель -->
+        <div id="adminPanel" class="card hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h1>🛡️ Панель охраны</h1>
+                <button class="btn btn-danger" style="width: auto; padding: 10px 20px;" onclick="logoutAdmin()">
+                    Выход
+                </button>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalGroups">0</div>
+                    <div class="stat-label">Всего групп</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalPeople">0</div>
+                    <div class="stat-label">Всего людей</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Проверка кода:</label>
+                <input type="number" id="checkCode" placeholder="Введите код посетителя" max="5000">
+                <button class="btn btn-primary" onclick="checkCode()" style="margin-top: 10px;">
+                    Проверить
+                </button>
+                <div id="checkResult" style="margin-top: 15px;"></div>
+            </div>
+
+            <div class="admin-panel">
+                <h3 style="margin-bottom: 15px;">📋 Список активных кодов</h3>
+                <div id="queueList">
+                    <p style="color: #999; text-align: center;">Нет активных кодов</p>
+                </div>
+            </div>
+
+            <button class="btn btn-secondary" onclick="exportData()" style="margin-top: 20px;">
+                📊 Экспорт данных
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Конфигурация
+        const CONFIG = {
+            ADMIN_PASSWORD: '1234', // Пароль для входа в админку (можно изменить)
+            MAX_CODE: 5000,
+            STORAGE_KEY: 'electronic_queue',
+            DATE_KEY: 'queue_date',
+            ADMIN_SESSION: 'admin_session'
+        };
+
+        // Инициализация
+        let selectedPeople = 0;
+        let currentTicket = null;
+
+        // Проверка и сброс данных при новом дне
+        function checkAndResetDay() {
+            const savedDate = localStorage.getItem(CONFIG.DATE_KEY);
+            const today = new Date().toDateString();
+            
+            if (savedDate !== today) {
+                // Новый день - сбрасываем очередь
+                localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify({}));
+                localStorage.setItem(CONFIG.DATE_KEY, today);
+                showNotification('🌅 Новый день! Данные сброшены.');
+                return true;
+            }
+            return false;
+        }
+
+        // Получение данных
+        function getQueueData() {
+            checkAndResetDay();
+            const data = localStorage.getItem(CONFIG.STORAGE_KEY);
+            return data ? JSON.parse(data) : {};
+        }
+
+        // Сохранение данных
+        function saveQueueData(data) {
+            localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(data));
+        }
+
+        // Генерация уникального кода
+        function generateUniqueCode() {
+            const queueData = getQueueData();
+            const usedCodes = Object.keys(queueData).map(Number);
+            
+            if (usedCodes.length >= CONFIG.MAX_CODE) {
+                return null; // Все коды использованы
+            }
+            
+            let code;
+            do {
+                code = Math.floor(Math.random() * CONFIG.MAX_CODE) + 1;
+            } while (usedCodes.includes(code));
+            
+            return code;
+        }
+
+        // Инициализация селектора людей
+        function initPeopleSelector() {
+            const container = document.getElementById('peopleSelector');
+            container.innerHTML = '';
+            
+            for (let i = 1; i <= 10; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'people-btn';
+                btn.textContent = i;
+                btn.onclick = () => selectPeople(i);
+                container.appendChild(btn);
+            }
+        }
+
+        // Выбор количества людей
+        function selectPeople(count) {
+            selectedPeople = count;
+            document.getElementById('peopleCount').value = count;
+            
+            // Обновляем визуал
+            document.querySelectorAll('.people-btn').forEach((btn, index) => {
+                btn.classList.toggle('selected', index + 1 === count);
+            });
+            
+            document.getElementById('peopleError').style.display = 'none';
+        }
+
+        // Регистрация
+        function register() {
+            if (selectedPeople === 0) {
+                document.getElementById('peopleError').style.display = 'block';
+                return;
+            }
+            
+            const code = generateUniqueCode();
+            if (!code) {
+                alert('Извините, все номера на сегодня закончились!');
+                return;
+            }
+            
+            const queueData = getQueueData();
+            const now = new Date();
+            
+            // Сохраняем данные
+            queueData[code] = {
+                people: selectedPeople,
+                timestamp: now.getTime(),
+                date: now.toLocaleString('ru-RU'),
+                checked: false
+            };
+            
+            saveQueueData(queueData);
+            
+            // Показываем талон
+            currentTicket = { code, people: selectedPeople };
+            showTicket(code, selectedPeople, now);
+            
+            // Сброс выбора
+            selectedPeople = 0;
+            document.querySelectorAll('.people-btn').forEach(btn => btn.classList.remove('selected'));
+        }
+
+        // Показ талона
+        function showTicket(code, people, date) {
+            document.getElementById('mainPage').classList.add('hidden');
+            document.getElementById('ticketPage').classList.remove('hidden');
+            
+            document.getElementById('ticketCode').textContent = code.toString().padStart(4, '0');
+            document.getElementById('ticketPeople').textContent = people;
+            document.getElementById('ticketDate').textContent = date.toLocaleString('ru-RU');
+            
+            // Сохраняем текущий талон в sessionStorage (чтобы не потерять при обновлении)
+            sessionStorage.setItem('current_ticket', JSON.stringify({
+                code,
+                people,
+                date: date.toISOString()
+            }));
+        }
+
+        // Возврат на главную
+        function backToMain() {
+            document.getElementById('ticketPage').classList.add('hidden');
+            document.getElementById('mainPage').classList.remove('hidden');
+            sessionStorage.removeItem('current_ticket');
+        }
+
+        // Переключение табов
+        function showTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (tab === 'visitor') {
+                document.getElementById('visitorForm').classList.remove('hidden');
+                document.getElementById('adminForm').classList.add('hidden');
+            } else {
+                document.getElementById('visitorForm').classList.add('hidden');
+                document.getElementById('adminForm').classList.remove('hidden');
+            }
+        }
+
+        // Вход админа
+        function loginAdmin() {
+            const password = document.getElementById('adminPassword').value;
+            
+            if (password === CONFIG.ADMIN_PASSWORD) {
+                sessionStorage.setItem(CONFIG.ADMIN_SESSION, 'true');
+                showAdminPanel();
+                document.getElementById('adminPassword').value = '';
+                document.getElementById('passwordError').style.display = 'none';
+            } else {
+                document.getElementById('passwordError').style.display = 'block';
+            }
+        }
+
+        // Показ админ-панели
+        function showAdminPanel() {
+            document.getElementById('mainPage').classList.add('hidden');
+            document.getElementById('adminPanel').classList.remove('hidden');
+            updateAdminStats();
+        }
+
+        // Выход админа
+        function logoutAdmin() {
+            sessionStorage.removeItem(CONFIG.ADMIN_SESSION);
+            document.getElementById('adminPanel').classList.add('hidden');
+            document.getElementById('mainPage').classList.remove('hidden');
+        }
+
+        // Обновление статистики
+        function updateAdminStats() {
+            const queueData = getQueueData();
+            const entries = Object.entries(queueData);
+            
+            // Статистика
+            const totalGroups = entries.length;
+            const totalPeople = entries.reduce((sum, [, data]) => sum + data.people, 0);
+            
+            document.getElementById('totalGroups').textContent = totalGroups;
+            document.getElementById('totalPeople').textContent = totalPeople;
+            
+            // Список кодов
+            const listContainer = document.getElementById('queueList');
+            
+            if (entries.length === 0) {
+                listContainer.innerHTML = '<p style="color: #999; text-align: center;">Нет активных кодов</p>';
+                return;
+            }
+            
+            // Сортируем по времени (новые сверху)
+            const sortedEntries = entries.sort((a, b) => b[1].timestamp - a[1].timestamp);
+            
+            listContainer.innerHTML = sortedEntries.map(([code, data]) => `
+                <div class="queue-item" style="${data.checked ? 'opacity: 0.5;' : ''}">
+                    <div>
+                        <div class="queue-code">#${code.toString().padStart(4, '0')}</div>
+                        <div style="font-size: 12px; color: #999; margin-top: 4px;">
+                            ${data.date} ${data.checked ? '✓ Проверено' : ''}
+                        </div>
+                    </div>
+                    <div class="queue-people">${data.people} чел.</div>
+                </div>
+            `).join('');
+        }
+
+        // Проверка кода
+        function checkCode() {
+            const input = document.getElementById('checkCode');
+            const code = parseInt(input.value);
+            const resultDiv = document.getElementById('checkResult');
+            
+            if (!code || code < 1 || code > 5000) {
+                resultDiv.innerHTML = '<div class="error" style="display: block;">Введите корректный код (1-5000)</div>';
+                return;
+            }
+            
+            const queueData = getQueueData();
+            const entry = queueData[code];
+            
+            if (!entry) {
+                resultDiv.innerHTML = `
+                    <div style="background: #ffebee; border: 2px solid #ef5350; padding: 20px; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 48px; margin-bottom: 10px;">❌</div>
+                        <div style="font-size: 18px; color: #c62828; font-weight: bold;">Код не найден</div>
+                        <div style="color: #666; margin-top: 5px;">Возможно, код уже использован или неверный</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            if (entry.checked) {
+                resultDiv.innerHTML = `
+                    <div style="background: #fff3e0; border: 2px solid #ff9800; padding: 20px; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 48px; margin-bottom: 10px;">⚠️</div>
+                        <div style="font-size: 18px; color: #e65100; font-weight: bold;">Код уже проверен!</div>
+                        <div style="color: #666; margin-top: 5px;">Этот код был использован ранее</div>
+                        <div style="margin-top: 15px; font-size: 24px; font-weight: bold; color: #333;">
+                            ${entry.people} человек
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Отмечаем как проверенный
+            entry.checked = true;
+            saveQueueData(queueData);
+            
+            resultDiv.innerHTML = `
+                <div style="background: #e8f5e9; border: 2px solid #4caf50; padding: 20px; border-radius: 12px; text-align: center; animation: pulse 0.5s;">
+                    <div style="font-size: 48px; margin-bottom: 10px;">✅</div>
+                    <div style="font-size: 18px; color: #2e7d32; font-weight: bold;">Код подтвержден!</div>
+                    <div style="margin-top: 15px; font-size: 32px; font-weight: bold; color: #333;">
+                        ${entry.people} человек
+                    </div>
+                    <div style="color: #666; margin-top: 10px;">Можно пропускать</div>
+                </div>
+            `;
+            
+            updateAdminStats();
+            input.value = '';
+            
+            // Уведомление
+            showNotification(`✅ Код #${code} проверен: ${entry.people} чел.`);
+        }
+
+        // Экспорт данных
+        function exportData() {
+            const queueData = getQueueData();
+            const entries = Object.entries(queueData);
+            
+            if (entries.length === 0) {
+                alert('Нет данных для экспорта');
+                return;
+            }
+            
+            const csv = [
+                ['Код', 'Количество человек', 'Дата регистрации', 'Статус'].join(','),
+                ...entries.map(([code, data]) => [
+                    code,
+                    data.people,
+                    data.date,
+                    data.checked ? 'Проверено' : 'Не проверено'
+                ].join(','))
+            ].join('\n');
+            
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `queue_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+            
+            showNotification('📊 Данные экспортированы');
+        }
+
+        // Уведомление
+        function showNotification(message) {
+            const notif = document.createElement('div');
+            notif.className = 'notification';
+            notif.textContent = message;
+            document.body.appendChild(notif);
+            
+            setTimeout(() => {
+                notif.remove();
+            }, 3000);
+        }
+
+        // Проверка сессии при загрузке
+        window.onload = function() {
+            initPeopleSelector();
+            checkAndResetDay();
+            
+            // Проверяем, есть ли активный талон
+            const savedTicket = sessionStorage.getItem('current_ticket');
+            if (savedTicket) {
+                const ticket = JSON.parse(savedTicket);
+                const queueData = getQueueData();
+                // Проверяем, не проверен ли уже код
+                if (queueData[ticket.code] && !queueData[ticket.code].checked) {
+                    showTicket(ticket.code, ticket.people, new Date(ticket.date));
+                    return;
+                } else {
+                    sessionStorage.removeItem('current_ticket');
+                }
+            }
+            
+            // Проверяем сессию админа
+            if (sessionStorage.getItem(CONFIG.ADMIN_SESSION) === 'true') {
+                showAdminPanel();
+            }
+            
+            // Периодическая проверка времени (каждую минуту)
+            setInterval(checkAndResetDay, 60000);
+        };
+
+        // Обработка Enter в полях ввода
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('adminPassword')?.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') loginAdmin();
+            });
+            
+            document.getElementById('checkCode')?.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') checkCode();
+            });
+        });
+    </script>
+</body>
+</html>
